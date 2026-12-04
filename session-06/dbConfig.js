@@ -4,7 +4,7 @@
 const dbConfig = {
     
     server: 'localhost',
-    port: 1434, 
+    port: 1433, 
     database: 'NPBookstore',
     user: 'npbookstore_user',
     password: 'Np@1234',
