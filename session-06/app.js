@@ -56,21 +56,11 @@ app.post('/books', bookController.createBook);
 
 // BookCopy routes
 app.get('/books/:isbn/copies/:copyNo', bookCopyController.getCopy);
-// app.post('/books/:isbn/copies', bookCopyController.createCopy);
-app.post('/books', (req, res) => {
-    console.log("POST /books route reached!");
-    console.log(req.body);
-
-    res.status(200).json({
-        message: "POST route is working!",
-        receivedData: req.body
-    });
-});
+app.post('/books/:isbn/copies', bookCopyController.createCopy);
 
 app.put('/books/:isbn/copies/:copyNo', bookCopyController.updateRentalRate);
 app.put('/books/:isbn/copies/:copyNo/rent', bookCopyController.rentCopy);
 app.put('/books/:isbn/copies/:copyNo/return', bookCopyController.returnCopy);
-app.put('/books/:isbn/copies/:copyNo', bookCopyController.updateRentalRate);
 
 app.delete('/books/:isbn/copies/:copyNo', bookCopyController.deleteCopy);
 

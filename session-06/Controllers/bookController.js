@@ -44,5 +44,5 @@ async function createBook(req, res) {
 module.exports = {
     getAllBooks,
     getBookByIsbn,
-    createBook
+    createBook,
 };
