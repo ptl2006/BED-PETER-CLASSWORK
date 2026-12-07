@@ -1,4 +1,3 @@
-
 const sql = require('mssql/msnodesqlv8');
 const dbConfig = require('./dbConfig');
 
