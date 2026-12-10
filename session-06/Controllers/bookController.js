@@ -1,6 +1,7 @@
 
 const bookModel = require('../models/bookModel.js');
 
+// Get all books
 async function getAllBooks(req, res) {
     try {
         const books = await bookModel.getAllBooks(req.query.title);
@@ -13,6 +14,7 @@ async function getAllBooks(req, res) {
     }
 }
 
+// Get book using ISBN
 async function getBookByIsbn(req, res) {
     try {
         const book = await bookModel.getBookByIsbn(req.params.isbn);
@@ -29,6 +31,7 @@ async function getBookByIsbn(req, res) {
     }
 }
 
+// Create a new book
 async function createBook(req, res) {
     try {
         const newBook = await bookModel.createBook(req.body);
@@ -44,5 +47,5 @@ async function createBook(req, res) {
 module.exports = {
     getAllBooks,
     getBookByIsbn,
-    createBook,
+    createBook
 };

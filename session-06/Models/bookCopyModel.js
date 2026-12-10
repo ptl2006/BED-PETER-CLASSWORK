@@ -120,10 +120,54 @@ async function addCopy(isbn, copyNo, rentalRate) {
     }
 }
 
+async function getBookByIsbn(isbn){
+    let connection;
+    let transaction;
+
+    try {
+        connection = await sql.connect(dbConfig);
+
+        let bookRequest = connection.request
+
+        bookRequest.input('isbn', sql.Char(10), data.isbn);
+        bookRequest.input('title', sql.VarChar(200), data.title);
+        bookRequest.input('yearPublish', sql.Char(4), data.yearPublish);
+        bookRequest.input('publisherId', sql.SmallInt, data.publisherId);
+        bookRequest.input('bookCat', sql.Char(2), data.bookCat);
+
+        const bookResult = await bookRequest.query(
+            ` SELECT ISBN, Title, YearPublish, PublisherID, BookCat
+            FROM Book
+            WHERE @isbn, @title, @yearPublish, @publisherId, @bookCat)`
+        );
+
+        return bookResult.recordset;
+
+    } catch (err) {
+
+        // Undo both inserts if an error occurs
+        if (transaction) {
+            try {
+                await transaction.rollback();
+            } catch (rollbackErr) {
+                console.error('Error rolling back:', rollbackErr);
+            }
+        }
+
+        throw err;
+
+    } finally {
+        if (connection) {
+            await connection.close();
+        }
+    }
+ }
+
 module.exports = {
     getCopy,
     updateRentalRate,
     deleteCopy,
     updateStatus,
-    addCopy
+    addCopy,
+    getBookByIsbn
 };

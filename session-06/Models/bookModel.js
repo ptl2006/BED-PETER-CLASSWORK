@@ -1,52 +1,5 @@
-
-const sql = require('mssql');
-const dbConfig = require('../dbConfig');
-
-// Get all books
-async function getAllBooks(title) {
-    let connection;
-
-    try {
-        connection = await sql.connect(dbConfig);
-
-        const request = connection.request();
-
-        let query = 'SELECT ISBN, Title, YearPublish, PublisherID, BookCat FROM Book';
-
-        if (title) {
-            query += " WHERE Title LIKE '%' + @title + '%'";
-            request.input('title', sql.VarChar(200), title);
-        }
-
-        const result = await request.query(query);
-
-        return result.recordset;
-
-    } finally {
-        if (connection) await connection.close();
-    }
-}
-
-// Get book using ISBN
-async function getBookByIsbn(isbn) {
-    let connection;
-
-    try {
-        connection = await sql.connect(dbConfig);
-
-        const result = await connection.request()
-            .input('isbn', sql.Char(10), isbn)
-            .query(
-                'SELECT ISBN, Title, YearPublish, PublisherID, BookCat ' +
-                'FROM Book WHERE ISBN = @isbn'
-            );
-
-        return result.recordset[0] || null;
-
-    } finally {
-        if (connection) await connection.close();
-    }
-}
+const sql = require ('mssql');
+const dbConfig = require("../dbConfig");
 
 // Create a new book
 async function createBook(data) {
@@ -55,20 +8,17 @@ async function createBook(data) {
 
     try {
         connection = await sql.connect(dbConfig);
-
         transaction = new sql.Transaction(connection);
-        await transaction.begin();
-
+        
         const bookRequest = transaction.request();
 
-        bookRequest.input('isbn', sql.Char(10), data.ISBN);
-        bookRequest.input('title', sql.VarChar(200), data.Title);
-        bookRequest.input('yearPublish', sql.SmallInt, data.YearPublish);
-
-        // Check PublisherID's actual SQL data type and length
-        bookRequest.input('publisherId', sql.SmallInt, data.PublisherID);
-
-        bookRequest.input('bookCat', sql.Char(2), data.BookCat);
+        bookRequest.input('isbn', sql.Char(10), data.isbn);
+        bookRequest.input('title', sql.VarChar(200), data.title);
+        bookRequest.input('yearPublish', sql.Char(4), data.yearPublish);
+        bookRequest.input('publisherId', sql.SmallInt, data.publisherId);
+        bookRequest.input('bookCat', sql.Char(2), data.bookCat);
+        
+        await transaction.begin();
 
         const bookResult = await bookRequest.query(
             `INSERT INTO Book
@@ -78,28 +28,103 @@ async function createBook(data) {
             (@isbn, @title, @yearPublish, @publisherId, @bookCat)`
         );
 
+        // Insert into BookAuthor table
+        const authorRequest = transaction.request();
+
+        authorRequest.input('isbn', sql.Char(10), data.isbn);
+        authorRequest.input('authorId', sql.SmallInt, data.authorId);
+
+        await authorRequest.query(
+            `INSERT INTO BookAuthor
+            (ISBN, AuthorID)
+            VALUES
+            (@isbn, @authorId)`
+        );
+
+        // Save both inserts together
         await transaction.commit();
 
         return bookResult.recordset[0];
 
     } catch (err) {
+
+        // Undo both inserts if an error occurs
         if (transaction) {
             try {
                 await transaction.rollback();
             } catch (rollbackErr) {
-                console.error(rollbackErr);
+                console.error('Error rolling back:', rollbackErr);
             }
         }
 
         throw err;
 
     } finally {
-        if (connection) await connection.close();
+        if (connection) {
+            await connection.close();
+        }
     }
 }
+ async function getBookByIsbn(isbn){
+    let connection;
+    let transaction;
 
-module.exports = {
-    getAllBooks,
+    try {
+        connection = await sql.connect(dbConfig);
+
+        let bookRequest = connection.request();
+
+        bookRequest.input('isbn', sql.Char(10), data.isbn);
+
+        const bookResult = await bookRequest.query(
+            ` SELECT ISBN, Title, YearPublish, PublisherID, BookCat
+            FROM Book
+            WHERE isbn = @isbn`
+        );
+
+        return bookResult.recordset;
+
+    } catch (err) {
+        console.log(err);
+        throw err;
+
+    } finally {
+        if (connection) {
+            await connection.close();
+        }
+    }
+ }
+
+ async function getAllBooks(){
+     let connection;
+    let transaction;
+
+    try {
+        connection = await sql.connect(dbConfig);
+
+        let bookRequest = connection.request()
+
+        const bookResult = await bookRequest.query(
+            ` SELECT ISBN, Title, YearPublish, PublisherID, BookCat
+            FROM Book `
+        );
+
+        return bookResult.recordset;
+
+    } catch (err) {
+        console.log(err);
+        throw err;
+
+    } finally {
+        if (connection) {
+            await connection.close();
+        }
+    }
+ }
+
+ module.exports ={
     getBookByIsbn,
-    createBook
-};
+    createBook,
+    getAllBooks
+
+ }

@@ -48,6 +48,10 @@ app.get('/db-test', async (req, res) => {
 
 // Author routes
 app.get('/authors', authorController.getAll);
+app.get('/authors/:id', authorController.getById);
+app.post('/authors', authorController.create);
+app.put('/authors/:id', authorController.update);
+app.delete('/authors/:id', authorController.remove);
 
 // Book routes
 app.get('/books', bookController.getAllBooks);
