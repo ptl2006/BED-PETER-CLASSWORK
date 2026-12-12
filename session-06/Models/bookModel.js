@@ -9,7 +9,25 @@ async function createBook(data) {
     try {
         connection = await sql.connect(dbConfig);
         transaction = new sql.Transaction(connection);
-        
+
+         // Accept uppercase or lowercase JSON property names
+        const isbn = data.ISBN ?? data.isbn;
+        const title = data.Title ?? data.title;
+        const yearPublish = data.YearPublish ?? data.yearPublish;
+        const publisherId = data.PublisherID ?? data.publisherId;
+        const bookCat = data.BookCat ?? data.bookCat;
+        const authorId = data.AuthorID ?? data.authorId;
+
+        // Check received values
+        console.log("ISBN:", isbn);
+        console.log("Author ID:", authorId);
+
+        // Check for missing required values
+        if (!isbn || !title || !yearPublish ||
+            publisherId == null || !bookCat || authorId == null) {
+            throw new Error("Missing required book or author information.");
+        }
+
         const bookRequest = transaction.request();
 
         bookRequest.input('isbn', sql.Char(10), data.isbn);
@@ -74,7 +92,7 @@ async function createBook(data) {
 
         let bookRequest = connection.request();
 
-        bookRequest.input('isbn', sql.Char(10), data.isbn);
+        bookRequest.input('isbn', sql.Char(10), isbn);
 
         const bookResult = await bookRequest.query(
             ` SELECT ISBN, Title, YearPublish, PublisherID, BookCat

@@ -19,7 +19,7 @@ async function getBookByIsbn(req, res) {
     try {
         const book = await bookModel.getBookByIsbn(req.params.isbn);
 
-        if (!book) {
+        if (book.length === 0) {
             return res.status(404).json({ error: 'Book not found' });
         }
 

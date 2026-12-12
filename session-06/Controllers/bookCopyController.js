@@ -131,34 +131,60 @@ async function returnCopy(req, res) {
 // Add a new book copy
 async function createCopy(req, res) {
     try {
-        const isbnSchema = Joi.string().length(10).required();
-        const { error: isbnError, value: isbn } = isbnSchema.validate(req.params.isbn);
+        // setup post request parameter object shape
+        const postParamsSchema = Joi.object({
+            isbn: Joi.string().length(10).required(),
+        });
+        // Check #01: is POST request parameter data type OK
+        const postParamsSchemaChecked = postParamsSchema.validate(req.params);
 
-        if (isbnError) {
-            return res.status(400).json({ error: isbnError.details[0].message });
+        // Exception handling - Check #01 failed
+        if (postParamsSchemaChecked.error) {
+            return res.status(400).json({ error: postParamsSchemaChecked.error.details[0].message });
         }
-
-        const { error, value } = addCopySchema.validate(req.body);
-
+        
+        // Check #02: is POST request body data type OK
+        const {error, value} = addCopySchema.validate(req.body);
+        // Exception handling - Check #02 failed
         if (error) {
-            return res.status(400).json({ error: error.details[0].message });
+            return res.status(400).json({ error: error.details[0].message});}
+
+        // Check #03: Book record existed in DB
+        const book = await bookModel.getBookByIsbn(
+            postParamsSchemaChecked.value.isbn,
+        );
+
+        // Exception handling
+        // Book record does not exist in DB;
+        // will violate Foreign Key between Book table and BookCopy table;
+        // cannot create BookCopy record;
+        if (!book || book.length === 0){
+            return res.status(404).json({ error: "Book not found."})
         }
 
-        const book = await bookModel.getBookByIsbn(isbn);
-
-        if (!book) {
-            return res.status(404).json({ error: 'Book not found.' });
-        }
-
-        const newCopy = await bookCopyModel.addCopy(
-            isbn,
+        // Check #04: BookCopy record already existed in DB
+        const copy = await bookCopyModel.getCopy(
+            postParamsSchemaChecked.value.isbn,
             value.copyNo,
-            value.rentalRate
+        );
+
+        // Exceptoin handling
+        // BookCopy record existed in DB;
+        // will violate Primary Key in BookCopy table;
+        // cannot create record;
+        if (copy){
+            return res.status(409).json({ error: "Duplicate Book & Copy record"});
+        }
+
+        // All OK; can create BookCopy record;
+        const newCopy = await bookCopyModel.addCopy(
+            postParamsSchemaChecked.value.isbn,
+            value.copyNo,
+            value.rentalRate,
         );
 
         res.status(201).json(newCopy);
-    }
-    catch (error) {
+    } catch (error) {
         console.error(error);
         res.status(500).json({ error: 'Internal Server Error' });
     }
